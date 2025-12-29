@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课件 A/B 评测工具</title>
+  <style>
+    :root {
+      --ink: #101418;
+      --muted: #5b6671;
+      --panel: #f7f9fb;
+      --stroke: #d9e1ea;
+      --accent: #0f9d92;
+      --accent-strong: #0b7c74;
+      --warn: #e4572e;
+      --bg: linear-gradient(135deg, #f3f6fb 0%, #edf7f4 40%, #f4f7fb 100%);
+      --shadow: 0 18px 40px rgba(16, 20, 24, 0.1);
+      font-family: "Segoe UI", "Helvetica Neue", "Bricolage Grotesque", "Segoe UI Variable", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      min-height: 100vh;
+    }
+
+    .page {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0;
+      letter-spacing: -0.6px;
+      font-weight: 700;
+      font-size: 28px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin: 4px 0 0;
+      font-size: 14px;
+    }
+
+    .pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+    }
+
+    button, .ghost-btn {
+      border: 1px solid var(--stroke);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent-strong);
+      box-shadow: 0 10px 24px rgba(15, 157, 146, 0.25);
+    }
+
+    button:hover, .ghost-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      box-shadow: 0 8px 20px rgba(16, 20, 24, 0.12);
+    }
+
+    button:active, .ghost-btn:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .ghost-btn {
+      padding: 8px 10px;
+      background: transparent;
+    }
+
+    .loaders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      padding: 12px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--stroke);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drop {
+      border: 1px dashed var(--stroke);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fdfefe;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .drop:hover {
+      border-color: var(--accent);
+      background: #f3fcfb;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-row input[type="text"] {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--stroke);
+      font-size: 14px;
+    }
+
+    .badge {
+      padding: 4px 8px;
+      background: #eef7f6;
+      color: var(--accent-strong);
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .preview-panel {
+      display: grid;
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: var(--split, 1fr) calc(100% - var(--split, 1fr));
+      gap: 10px;
+      align-items: stretch;
+      min-height: 320px;
+    }
+
+    .frame {
+      background: #fff;
+      border: 1px solid var(--stroke);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .frame header {
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      grid-template-columns: auto auto;
+    }
+
+    .frame header h4 {
+      margin: 0;
+      font-size: 14px;
+      letter-spacing: 0;
+    }
+
+    .frame-body {
+      position: relative;
+      background: #0f1115;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    .range-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .scores {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+    }
+
+    .score-card {
+      background: #fff;
+      border: 1px solid var(--stroke);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .score-card label {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      border: 1px solid var(--stroke);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    .note-panel {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 1px solid var(--stroke);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      background: #fff;
+    }
+
+    .chip.active {
+      background: #e2f6f3;
+      border-color: var(--accent);
+      color: var(--accent-strong);
+      font-weight: 700;
+    }
+
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px;
+      align-items: center;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      header { grid-template-columns: 1fr; }
+      .split { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <h1>课件 A/B 评测工具</h1>
+        <p class="subtitle">加载两个课件版本，并排对比，记录评审结论。</p>
+      </div>
+      <div class="pill">纯本地运行 · 无需联网</div>
+    </header>
+
+    <div class="panel stack">
+      <div class="toolbar">
+        <button id="swapBtn" title="交换 A/B">⇆ 交换</button>
+        <button id="singleBtn" title="切换聚焦">聚焦视图</button>
+        <button id="resetBtn" title="重置布局">重置布局</button>
+        <div class="range-row" style="min-width: 220px;">
+          <span>分屏</span>
+          <input id="splitRange" type="range" min="25" max="75" value="50" />
+        </div>
+        <span class="hint">快捷键: 1 聚焦A · 2 聚焦B · S 交换 · E 导出</span>
+      </div>
+
+      <div class="loaders">
+        <div class="card" data-variant="A">
+          <h3>版本 A <span class="badge">左侧</span></h3>
+          <label class="drop">
+            <input type="file" hidden />
+            <strong>拖入 HTML 文件</strong> 或点击选择
+          </label>
+          <div class="input-row">
+            <input type="text" placeholder="或粘贴 URL（需允许嵌入）" />
+            <button class="ghost-btn url-load">加载</button>
+          </div>
+          <div class="status"><span class="name">未加载</span><span class="size"></span></div>
+        </div>
+
+        <div class="card" data-variant="B">
+          <h3>版本 B <span class="badge">右侧</span></h3>
+          <label class="drop">
+            <input type="file" hidden />
+            <strong>拖入 HTML 文件</strong> 或点击选择
+          </label>
+          <div class="input-row">
+            <input type="text" placeholder="或粘贴 URL（需允许嵌入）" />
+            <button class="ghost-btn url-load">加载</button>
+          </div>
+          <div class="status"><span class="name">未加载</span><span class="size"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel preview-panel">
+      <div class="split" id="split">
+        <div class="frame" data-variant="A">
+          <header>
+            <h4>A 预览</h4>
+            <span class="status" data-target="A">未加载</span>
+          </header>
+          <div class="frame-body">
+            <iframe title="Variant A"></iframe>
+          </div>
+        </div>
+        <div class="frame" data-variant="B">
+          <header>
+            <h4>B 预览</h4>
+            <span class="status" data-target="B">未加载</span>
+          </header>
+          <div class="frame-body">
+            <iframe title="Variant B"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel scores">
+      <div class="score-card">
+        <label for="score-design">设计清晰度</label>
+        <div class="range-row"><input type="range" id="score-design" min="1" max="10" value="8" /><span class="value" data-for="score-design">8</span></div>
+      </div>
+      <div class="score-card">
+        <label for="score-content">内容准确性</label>
+        <div class="range-row"><input type="range" id="score-content" min="1" max="10" value="8" /><span class="value" data-for="score-content">8</span></div>
+      </div>
+      <div class="score-card">
+        <label for="score-usability">交互体验</label>
+        <div class="range-row"><input type="range" id="score-usability" min="1" max="10" value="8" /><span class="value" data-for="score-usability">8</span></div>
+      </div>
+      <div class="score-card">
+        <label for="score-performance">性能表现</label>
+        <div class="range-row"><input type="range" id="score-performance" min="1" max="10" value="8" /><span class="value" data-for="score-performance">8</span></div>
+      </div>
+    </div>
+
+    <div class="panel note-panel">
+      <div class="note-panel">
+        <label for="notes"><strong>评审笔记</strong></label>
+        <textarea id="notes" placeholder="记录差异点、优势、问题及复现步骤……"></textarea>
+        <div class="chips" id="tags">
+          <div class="chip" data-tag="视觉">视觉</div>
+          <div class="chip" data-tag="文案">文案</div>
+          <div class="chip" data-tag="逻辑">逻辑</div>
+          <div class="chip" data-tag="交互">交互</div>
+          <div class="chip" data-tag="性能">性能</div>
+          <div class="chip" data-tag="阻断性">阻断性</div>
+          <div class="chip" data-tag="优化建议">优化建议</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel footer-actions">
+      <button class="primary" id="exportMd">导出 Markdown</button>
+      <button id="copyMd">复制 Markdown</button>
+      <button id="exportJson">导出 JSON</button>
+      <button class="ghost-btn" id="saveSession">保存会话</button>
+      <span class="hint" id="hint">会话保存评分、笔记和布局；出于安全考虑，文件本身不会被存储。</span>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      split: 50,
+      focus: null,
+      variants: {
+        A: { file: null, name: "", url: "" },
+        B: { file: null, name: "", url: "" },
+      },
+      scores: {
+        "score-design": 8,
+        "score-content": 8,
+        "score-usability": 8,
+        "score-performance": 8,
+      },
+      tags: new Set(),
+      notes: "",
+    };
+
+    const splitEl = document.getElementById("split");
+    const splitRange = document.getElementById("splitRange");
+    const singleBtn = document.getElementById("singleBtn");
+    const swapBtn = document.getElementById("swapBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const exportMd = document.getElementById("exportMd");
+    const copyMd = document.getElementById("copyMd");
+    const exportJson = document.getElementById("exportJson");
+    const saveSession = document.getElementById("saveSession");
+    const notesEl = document.getElementById("notes");
+    const tagsEl = document.getElementById("tags");
+    const hintEl = document.getElementById("hint");
+
+    function setSplit(value) {
+      state.split = value;
+      splitEl.style.setProperty("--split", `${value}%`);
+      splitRange.value = value;
+    }
+
+    function setFocus(target) {
+      state.focus = target;
+      if (!target) {
+        splitEl.style.display = "grid";
+        document.querySelectorAll(".frame").forEach(f => f.style.display = "grid");
+        singleBtn.textContent = "聚焦视图";
+        return;
+      }
+      splitEl.style.display = "block";
+      document.querySelectorAll(".frame").forEach(f => {
+        const isTarget = f.dataset.variant === target;
+        f.style.display = isTarget ? "grid" : "none";
+      });
+      singleBtn.textContent = "返回双栏";
+    }
+
+    function humanSize(bytes) {
+      if (!bytes) return "";
+      const units = ["B", "KB", "MB", "GB"]; let i = 0; let b = bytes;
+      while (b >= 1024 && i < units.length - 1) { b /= 1024; i++; }
+      return `${b.toFixed(1)} ${units[i]}`;
+    }
+
+    function loadFile(variant, file) {
+      const url = URL.createObjectURL(file);
+      state.variants[variant].file = file;
+      state.variants[variant].name = file.name;
+      state.variants[variant].url = url;
+      renderVariant(variant);
+    }
+
+    function loadUrl(variant, url) {
+      state.variants[variant].file = null;
+      state.variants[variant].name = url;
+      state.variants[variant].url = url;
+      renderVariant(variant);
+    }
+
+    function renderVariant(variant) {
+      const card = document.querySelector(`.card[data-variant="${variant}"]`);
+      const nameEl = card.querySelector(".status .name");
+      const sizeEl = card.querySelector(".status .size");
+      const frame = document.querySelector(`.frame[data-variant="${variant}"] iframe`);
+      const status = document.querySelector(`.status[data-target="${variant}"]`);
+      const data = state.variants[variant];
+
+      if (data.url) {
+        frame.src = data.url;
+        nameEl.textContent = data.name || "已加载";
+        sizeEl.textContent = data.file ? humanSize(data.file.size) : "";
+        status.textContent = data.name;
+      }
+    }
+
+    function setupLoaders() {
+      document.querySelectorAll(".card").forEach(card => {
+        const variant = card.dataset.variant;
+        const input = card.querySelector("input[type='file']");
+        const drop = card.querySelector(".drop");
+        const urlInput = card.querySelector("input[type='text']");
+        const urlBtn = card.querySelector(".url-load");
+
+        drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("drag"); });
+        drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
+        drop.addEventListener("drop", e => {
+          e.preventDefault(); drop.classList.remove("drag");
+          const file = e.dataTransfer.files?.[0];
+          if (file) loadFile(variant, file);
+        });
+
+        drop.addEventListener("click", () => input.click());
+        input.addEventListener("change", () => {
+          const file = input.files?.[0];
+          if (file) loadFile(variant, file);
+        });
+
+        urlBtn.addEventListener("click", () => {
+          const url = urlInput.value.trim();
+          if (url) loadUrl(variant, url);
+        });
+      });
+    }
+
+    function setupSplit() {
+      splitRange.addEventListener("input", e => setSplit(Number(e.target.value)));
+    }
+
+    function swapVariants() {
+      const temp = state.variants.A;
+      state.variants.A = state.variants.B;
+      state.variants.B = temp;
+      renderVariant("A");
+      renderVariant("B");
+    }
+
+    function setupToolbar() {
+      swapBtn.addEventListener("click", swapVariants);
+      singleBtn.addEventListener("click", () => setFocus(state.focus ? null : "A"));
+      resetBtn.addEventListener("click", () => { setSplit(50); setFocus(null); });
+    }
+
+    function setupScores() {
+      document.querySelectorAll("input[type='range']").forEach(range => {
+        const id = range.id;
+        const valueEl = document.querySelector(`.value[data-for="${id}"]`);
+        range.addEventListener("input", () => {
+          state.scores[id] = Number(range.value);
+          valueEl.textContent = range.value;
+        });
+      });
+    }
+
+    function setupNotes() {
+      notesEl.addEventListener("input", () => state.notes = notesEl.value);
+      tagsEl.addEventListener("click", e => {
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        const tag = chip.dataset.tag;
+        if (state.tags.has(tag)) state.tags.delete(tag); else state.tags.add(tag);
+        chip.classList.toggle("active");
+      });
+    }
+
+    function summaryScores() {
+      const entries = Object.entries(state.scores).map(([key, val]) => {
+        const label = key.replace("score-", "").replace("-", " ");
+        return `- ${label}: ${val}/10`;
+      }).join("\n");
+      return entries;
+    }
+
+    function reportMarkdown() {
+      const stamp = new Date().toISOString();
+      const variantLine = (key) => {
+        const v = state.variants[key];
+        return `${key}: ${v.name || "（未加载）"}`;
+      };
+      return [
+        `# 课件 A/B 评审报告`,
+        `- 生成时间: ${stamp}`,
+        `- 版本 ${variantLine("A")}`,
+        `- 版本 ${variantLine("B")}`,
+        ``,
+        `## 评分`,
+        summaryScores(),
+        ``,
+        `## 笔记`,
+        state.notes || "（无）",
+        ``,
+        `## 标签`,
+        Array.from(state.tags).join("、") || "（无）",
+      ].join("\n");
+    }
+
+    function download(filename, data, type = "text/plain") {
+      const blob = new Blob([data], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function saveToStorage() {
+      const payload = {
+        split: state.split,
+        focus: state.focus,
+        scores: state.scores,
+        tags: Array.from(state.tags),
+        notes: state.notes,
+      };
+      localStorage.setItem("ab-review-session", JSON.stringify(payload));
+      hintEl.textContent = "会话已保存（文件不会被存储）。";
+    }
+
+    function loadFromStorage() {
+      const raw = localStorage.getItem("ab-review-session");
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        if (data.split) setSplit(data.split);
+        if (data.focus) setFocus(data.focus);
+        if (data.scores) {
+          Object.entries(data.scores).forEach(([id, val]) => {
+            const range = document.getElementById(id);
+            const valueEl = document.querySelector(`.value[data-for="${id}"]`);
+            if (range && valueEl) {
+              range.value = val;
+              valueEl.textContent = val;
+              state.scores[id] = Number(val);
+            }
+          });
+        }
+        if (data.tags) {
+          state.tags = new Set(data.tags);
+          document.querySelectorAll(".chip").forEach(chip => {
+            chip.classList.toggle("active", state.tags.has(chip.dataset.tag));
+          });
+        }
+        if (data.notes) {
+          state.notes = data.notes;
+          notesEl.value = data.notes;
+        }
+      } catch (e) {
+        console.warn("Failed to restore session", e);
+      }
+    }
+
+    function setupExports() {
+      exportMd.addEventListener("click", () => download("ab-review.md", reportMarkdown(), "text/markdown"));
+      copyMd.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(reportMarkdown());
+          hintEl.textContent = "Markdown 已复制到剪贴板。";
+        } catch (err) {
+          hintEl.textContent = "剪贴板访问被阻止。";
+        }
+      });
+      exportJson.addEventListener("click", () => {
+        const payload = {
+          variants: state.variants,
+          scores: state.scores,
+          tags: Array.from(state.tags),
+          notes: state.notes,
+          generated: new Date().toISOString(),
+        };
+        download("ab-review.json", JSON.stringify(payload, null, 2), "application/json");
+      });
+      saveSession.addEventListener("click", saveToStorage);
+    }
+
+    function setupHotkeys() {
+      window.addEventListener("keydown", e => {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+        if (e.key.toLowerCase() === "s") { swapVariants(); }
+        if (e.key === "1") { setFocus("A"); }
+        if (e.key === "2") { setFocus("B"); }
+        if (e.key.toLowerCase() === "e") { download("ab-review.md", reportMarkdown(), "text/markdown"); }
+        if (e.key.toLowerCase() === "f") { setFocus(state.focus ? null : "A"); }
+      });
+    }
+
+    function init() {
+      setSplit(50);
+      setupLoaders();
+      setupSplit();
+      setupToolbar();
+      setupScores();
+      setupNotes();
+      setupExports();
+      setupHotkeys();
+      loadFromStorage();
+    }
+
+    init();
+  </script>
+</body>
+</html>
